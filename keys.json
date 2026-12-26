@@ -1,0 +1,6 @@
+{
+  "global": {
+    "ctrl-shift-a": "mod.open:todo",
+    "ctrl-shift-d": "layout.toggle:todo-panel"
+  }
+}

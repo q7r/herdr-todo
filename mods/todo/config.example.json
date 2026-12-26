@@ -1,0 +1,6 @@
+{
+  "file": "~/notes/TODO.md",
+  "projects": ["~/projects"],
+  "agent": "claude",
+  "language": "en"
+}

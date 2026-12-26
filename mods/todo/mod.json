@@ -1,0 +1,39 @@
+{
+  "place": "none",
+  "title": "TODO",
+  "overlay": {
+    "kind": "popup",
+    "at": "top",
+    "offset": 60,
+    "width": 520,
+    "height": 140
+  },
+  "palette": [
+    {
+      "title": "TODO: show or hide the panel",
+      "command": "layout.toggle",
+      "args": {
+        "id": "todo-panel"
+      },
+      "words": "todo tasks panel завдання панель"
+    },
+    {
+      "title": "TODO: quick add",
+      "command": "mod.open",
+      "args": {
+        "name": "todo"
+      },
+      "words": "todo task new завдання додати"
+    },
+    {
+      "title": "TODO: choose the file",
+      "command": "todo.choose-file",
+      "words": "todo settings path файл"
+    },
+    {
+      "title": "TODO: read the file again",
+      "command": "todo.reload",
+      "words": "todo reload перечитати"
+    }
+  ]
+}
