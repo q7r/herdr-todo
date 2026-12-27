@@ -4,7 +4,7 @@
 import { svg } from "gpui-kit";
 import { readTextFile, writeTextFile, agents, knownAgents, panes, spaces, focused, hc, exec, run, notify, shared, setShared,
   home, appHome, keys, pickFiles } from "herdr";
-import { applyEdit, projectsOf, shortTag as shorten } from "./text.js";
+import { applyEdit, ops, projectsOf, shortTag as shorten } from "./text.js";
 import { MOD, DEFAULTS, parseConfig, withFile, dirOf } from "./config.js";
 import { STRINGS } from "./strings.js";
 
@@ -177,18 +177,21 @@ export function cycleTarget() {
   setShared("todo.target", list[(i + 1) % list.length].address);
 }
 
+/** Sends a task ({ line, text }) to an agent; once it is on its way, marks it in progress. */
 export async function send(section, task) {
   if (!config) return;
-  const project = await projectOf(task);
-  const text = tr().prompt({ task, section, project, file: config.file });
+  const project = await projectOf(task.text);
+  const text = tr().prompt({ task: task.text, section, project, file: config.file });
   if (project && !projectAgent(project)) {
     try { await startIn(project, text); }
-    catch (e) { notify({ title: "TODO", body: tr().startFailed(agentName(), project, e?.message ?? e), level: "error" }); }
+    catch (e) { notify({ title: "TODO", body: tr().startFailed(agentName(), project, e?.message ?? e), level: "error" }); return; }
+    await change(ops.start(task));
     return;
   }
   const a = targetAgent(project);
   if (!a) { notify({ title: "TODO", body: tr().noAgent(agentName()), level: "warning" }); return; }
   const r = await hc(["send", a.address, text]).catch((e) => ({ code: 1, stderr: String(e) }));
+  if (r.code === 0) await change(ops.start(task));
   notify({
     title: "TODO",
     body: r.code === 0 ? tr().sent(placeOf(a)) : tr().sendFailed(r.stderr),

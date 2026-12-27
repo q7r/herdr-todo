@@ -1,6 +1,7 @@
 // The TODO text: parsing and line edits. No herdr or gpui imports, so that
 // tests/ can run it in plain Node (make test).
-export const TASK = /^(\s*)([-*+]) \[( |x|X)\] (.*)$/;
+// "/" is a task in progress, as Obsidian themes and plugins write it.
+export const TASK = /^(\s*)([-*+]) \[( |x|X|\/)\] (.*)$/;
 export const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 
 // Obsidian tags: #word, #nested/tag; at least one non-digit, so "#12" is not a tag.
@@ -59,7 +60,8 @@ export function parse(text) {
     if (h) { cur = { title: h[2], line: i, tasks: [] }; sections.push(cur); return; }
     const t = TASK.exec(raw);
     // Shown indent: a tab is one level, like two spaces.
-    if (t) cur.tasks.push({ line: i, text: t[4], done: t[3] !== " ", indent: t[1].replace(/\t/g, "  ").length });
+    if (t) cur.tasks.push({ line: i, text: t[4], done: /x/i.test(t[3]), doing: t[3] === "/",
+      indent: t[1].replace(/\t/g, "  ").length });
   });
   return sections.filter((s) => s.line >= 0 || s.tasks.length > 0);
 }
@@ -122,12 +124,25 @@ function sectionEnd(lines, section) {
   return at;
 }
 
+/** Changes a task's mark from one to another; with any other mark it stays as it is. */
+const mark = (task, from, to) => (lines) => {
+  const i = findTask(lines, task);
+  if (i < 0) return null;
+  const m = TASK.exec(lines[i]);
+  if (m[3] === from) lines[i] = `${m[1]}${m[2]} [${to}] ${m[4]}`;
+  return lines;
+};
+
 export const ops = {
+  /** Open to in progress; a task ticked meanwhile stays done. */
+  start: (task) => mark(task, " ", "/"),
+  /** In progress back to open. */
+  stop: (task) => mark(task, "/", " "),
   toggle: (task) => (lines) => {
     const i = findTask(lines, task);
     if (i < 0) return null;
     const m = TASK.exec(lines[i]);
-    lines[i] = `${m[1]}${m[2]} [${m[3] === " " ? "x" : " "}] ${m[4]}`;
+    lines[i] = `${m[1]}${m[2]} [${/x/i.test(m[3]) ? " " : "x"}] ${m[4]}`;
     return lines;
   },
   rename: (task, text) => (lines) => {

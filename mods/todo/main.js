@@ -156,8 +156,8 @@ export default class Todo extends View {
   openMenu(s, x, sections) {
     openOverlay({
       mod: MOD, kind: "popup", width: 240,
-      height: 31 * (x.done ? 4 : 5) + 28 * Math.max(0, sections.length - 1) + 20,
-      props: { menu: "task", task: { line: x.line, text: x.text, done: x.done }, section: s.title,
+      height: 31 * (x.done ? 4 : x.doing ? 6 : 5) + 28 * Math.max(0, sections.length - 1) + 20,
+      props: { menu: "task", task: { line: x.line, text: x.text, done: x.done, doing: x.doing }, section: s.title,
         sections: sections.filter((o) => o.line >= 0 || o.title === "").map((o) => ({ title: o.title, line: o.line })) },
     });
   }
@@ -336,14 +336,15 @@ export default class Todo extends View {
       .on_mouse_down("right", () => this.openMenu(s, x, sections))
       .on_click((e, cx) => { if (e.click_count === 2) this.startEdit(cx, me); })
       .child(div().id(`tick-${x.line}`).flex_none().cursor_pointer()
-        .text_color(x.done ? t.done : t.dim).hover(st => st.text_color(t.foreground))
+        .text_color(x.done ? t.done : x.doing ? t.working : t.dim).hover(st => st.text_color(t.foreground))
         .on_click((_e, cx) => { cx.stop_propagation(); this.run(cx, ops.toggle(me)); })
-        .child(icon(x.done ? "square-check" : "square", 15)))
+        .when(x.doing, el => el.tooltip(tr().inProgress))
+        .child(icon(x.done ? "square-check" : x.doing ? "square-dot" : "square", 15)))
       .child(this.taskText(t, x))
       .when(hovered && !x.done, el => el.child(
         div().id(`send-${x.line}`).p(2).rounded(4).flex_none().text_color(t.dim).cursor_pointer()
           .hover(st => st.bg(t.selected).text_color(t.working)).tooltip(tr().runIn(agentName()))
-          .on_click((_e, cx) => { cx.stop_propagation(); send(s.title, x.text); })
+          .on_click((_e, cx) => { cx.stop_propagation(); send(s.title, me); })
           .child(icon("play", 12))));
   }
 

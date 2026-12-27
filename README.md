@@ -1,6 +1,6 @@
 # TODO for Herdr
 
-A panel in your [Herdr](https://herdr.dev) window for a Markdown checklist: any `TODO.md`, an Obsidian note included. Tick, add, edit and drag tasks, or send one to a coding agent with ▶.
+A panel in your [Herdr](https://herdr.dev) window for a Markdown checklist: any `TODO.md`, an Obsidian note included. Tick, add, edit and drag tasks, or send one to a coding agent with ▶: it is then marked as in progress (`- [/]` in the file) until the agent ticks it.
 
 ![TODO](preview.png)
 

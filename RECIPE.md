@@ -10,11 +10,11 @@ Your Markdown checklist beside the terminal: a panel on the left of the window t
 - **Panel**, left of the terminal, 340px wide (260 to 700):
   - A 32px header: "TODO", the number of open tasks in `dim`, then 26px icon buttons: target agent (robot), fold or unfold all (only with two or more sections), show or hide done tasks, new section.
   - Sections, one per heading: a 26px row with the title, its open count and a chevron. 11.5px, `dim`.
-  - Tasks: 30px rows, 13px text, a 15px checkbox, one line cut off at the end (the whole text is the tooltip). Subtasks are indented by 14px a level. Done tasks are `dim` and struck through. Tags follow the text at 11.5px in `accent`; a project tag shows only its folder.
+  - Tasks: 30px rows, 13px text, a 15px checkbox, one line cut off at the end (the whole text is the tooltip). Subtasks are indented by 14px a level. Done tasks are `dim` and struck through. A task in progress (`- [/]` in the file) has a dot in its checkbox, in the theme's `working` color. Tags follow the text at 11.5px in `accent`; a project tag shows only its folder.
   - "Add a task" at the end of each section and "New section" at the end of the list.
 - **No file yet**: "File not found: …" with two rows, "Choose a file…" and "Create this file". With broken settings, the panel names the file and the mistake.
 - **Quick add**: a popup 520px wide, 60px from the top, with a field, the sections as chips and a hint line.
-- **Task menu**: a 240px popup: Edit, Send to the agent, Mark as done, Move to section, Delete.
+- **Task menu**: a 240px popup: Edit, Send to the agent, Mark as done, Mark as not in progress (only on such a task), Move to section, Delete.
 
 All colors come from the theme.
 
@@ -27,6 +27,7 @@ All colors come from the theme.
 - ▶ appears on an open task under the pointer. It sends the task, its section, the list's path and the project folder to an agent:
   - With a project tag whose folder exists: an agent working in that folder. If there is none, a new one starts there in a new tab of the project's space, or in a new space.
   - Otherwise: the agent picked with the robot button, else the focused one, else one in this space, else the first.
+- Once the task is on its way, its `[ ]` becomes `[/]`: in progress. The message asks the agent to change that to `[x]` when done, or back to `[ ]` if it stops early. When sending fails, nothing is marked. A click on the checkbox ticks the task; the menu can take the mark off.
 - The robot button picks the next running agent; its tooltip says where tasks go.
 - Agent status is not drawn. It only matters when several agents work in the project: an idle or done one is preferred to a working or blocked one, after the picked and focused ones.
 - Quick add: ↑ and ↓ or a click pick the section, Enter adds and stays open, Esc closes. It remembers the last section.
@@ -103,4 +104,5 @@ The button goes left of the tabs: replace the block `tabs` with this row, which 
 - Ticking a task changes only its `[ ]` in the file. A tick made in an editor shows in the panel.
 - Dragging a task with tab-indented subtasks to another section keeps the subtasks under it.
 - ▶ on a task tagged with an existing project starts an agent in that folder when none is there, with the task as its first message.
+- After ▶ the task has `[/]` in the file and a dot in its checkbox.
 - The button and `ctrl-shift-d` show and hide the panel; `ctrl-shift-a` adds a task while a terminal has focus.

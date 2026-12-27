@@ -25,6 +25,8 @@ export const STRINGS = {
     edit: "Edit",
     markDone: "Mark as done",
     markOpen: "Mark as not done",
+    markStopped: "Mark as not in progress",
+    inProgress: "In progress",
     moveTo: "Move to section",
     remove: "Delete",
     runIn: (agent) => `Send to ${agent}`,
@@ -47,7 +49,7 @@ export const STRINGS = {
     prompt: ({ task, section, project, file }) =>
       `Do this task from my TODO list${section ? ` (section “${section}”)` : ""}: ${task}. ` +
       (project ? `Project: ${project}. Work in that folder and follow its AGENTS.md, if any. ` : "") +
-      `The list is in ${file}. When the task is done, mark it there as done ([x]).`,
+      `The list is in ${file}. The task is marked there as in progress ([/]). When it is done, mark it as done ([x]); if you stop before that, change it back to [ ].`,
   },
   uk: {
     noSection: "Без розділу",
@@ -73,6 +75,8 @@ export const STRINGS = {
     edit: "Редагувати",
     markDone: "Позначити виконаним",
     markOpen: "Позначити невиконаним",
+    markStopped: "Зняти позначку «в роботі»",
+    inProgress: "В роботі",
     moveTo: "Перемістити в розділ",
     remove: "Видалити",
     runIn: (agent) => `Виконати в ${agent}`,
@@ -95,6 +99,6 @@ export const STRINGS = {
     prompt: ({ task, section, project, file }) =>
       `Виконай завдання з мого TODO-списку${section ? ` (розділ «${section}»)` : ""}: ${task}. ` +
       (project ? `Проєкт: ${project} — працюй у цій папці за її AGENTS.md, якщо він є. ` : "") +
-      `Файл зі списком: ${file}. Коли завдання буде виконано, познач його там як виконане ([x]).`,
+      `Файл зі списком: ${file}. Завдання позначено там як «в роботі» ([/]). Коли його буде виконано, познач як виконане ([x]); якщо зупинишся раніше, поверни [ ].`,
   },
 };

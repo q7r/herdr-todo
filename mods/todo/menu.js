@@ -1,5 +1,5 @@
 // A task's right-click menu, opened by the panel as a popup of this mod:
-// props { menu: "task", task: {line, text, done}, section, sections: [{title, line}] }.
+// props { menu: "task", task: {line, text, done, doing}, section, sections: [{title, line}] }.
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, closeOverlay, run, setShared } from "herdr";
@@ -24,9 +24,10 @@ export class TaskMenu {
         setShared("todo.edit", { task, at: Date.now() });
         run(`${MOD}.edit`);
       }) },
-      ...(task.done ? [] : [{ label: tr().runIn(agentName()), icon: "play", action: act(() => send(section, task.text)) }]),
+      ...(task.done ? [] : [{ label: tr().runIn(agentName()), icon: "play", action: act(() => send(section, task)) }]),
       { label: task.done ? tr().markOpen : tr().markDone, icon: task.done ? "square" : "square-check",
         action: act(() => change(ops.toggle(task))) },
+      ...(task.doing ? [{ label: tr().markStopped, icon: "square", action: act(() => change(ops.stop(task))) }] : []),
       { label: tr().moveTo, icon: "folder-input", submenu: true, action: () => { this.moving = !this.moving; } },
       ...(this.moving ? sections.filter((s) => s.title !== section).map((s) => ({
         label: s.title || tr().noSection, icon: "chevron-right", nested: true,

@@ -27,7 +27,8 @@ list" is that file. The panel redraws within a second of a change.
 - [ ] another task
 ```
 
-- A section is a heading. A task is `- [ ] text`; done is `- [x] text`.
+- A section is a heading. A task is `- [ ] text`; done is `- [x] text`;
+  in progress (sent to an agent from the panel) is `- [/] text`.
 - Keep everything else in the file exactly as it is: blank lines, other text,
   the order of sections and tasks. Never rewrite the whole file from memory.
 
@@ -78,5 +79,6 @@ or speculative items.
 A task sent from the panel arrives as "Do this task from my TODO list
 (section “…”): <task>", or the same in Ukrainian ("Виконай завдання з мого
 TODO-списку…"), with the list's path. When it is really done, change its
-`- [ ]` to `- [x]` on that one line. If it is only partly done, leave it open
-and say what remains; you may add the remaining steps as subtasks under it.
+`- [/]` (in progress; `- [ ]` if the mark is missing) to `- [x]` on that one
+line. If you stop with it only partly done, change it back to `- [ ]` and say
+what remains; you may add the remaining steps as subtasks under it.
