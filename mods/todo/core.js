@@ -8,7 +8,7 @@ import { applyEdit, ops, projectsOf, shortTag as shorten } from "./text.js";
 import { MOD, DEFAULTS, parseConfig, withFile, dirOf } from "./config.js";
 import { STRINGS } from "./strings.js";
 
-export { TASK, HEADING, splitTags, parse, findTask, ops } from "./text.js";
+export { TASK, HEADING, splitTags, parse, findTask, countRemovable, ops } from "./text.js";
 export { MOD } from "./config.js";
 
 // The settings as last read; loadConfig() fills them before anything touches the list.

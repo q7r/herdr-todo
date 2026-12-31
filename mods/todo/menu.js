@@ -10,6 +10,7 @@ export class TaskMenu {
     this.options = options;
     this.at = 0;
     this.moving = false;
+    this.busy = false; // an action is running; a second click must not repeat it
     this.focus = cx.focus_handle();
     this.focus.focus();
   }
@@ -18,12 +19,20 @@ export class TaskMenu {
 
   items() {
     const { task, section, sections } = this.options;
-    const act = (fn) => () => { this.close(); fn(); };
+    // Close only after the work is done: herdr cancels what a closed overlay left unfinished.
+    const act = (fn) => async () => {
+      if (this.busy) return;
+      this.busy = true;
+      try { await fn(); } finally { this.close(); }
+    };
     return [
-      { label: tr().edit, icon: "square-pen", action: act(() => {
+      // The panel does the editing, so the menu closes first and leaves it the keyboard.
+      { label: tr().edit, icon: "square-pen", action: () => {
+        if (this.busy) return;
+        this.close();
         setShared("todo.edit", { task, at: Date.now() });
         run(`${MOD}.edit`);
-      }) },
+      } },
       ...(task.done ? [] : [{ label: tr().runIn(agentName()), icon: "play", action: act(() => send(section, task)) }]),
       { label: task.done ? tr().markOpen : tr().markDone, icon: task.done ? "square" : "square-check",
         action: act(() => change(ops.toggle(task))) },

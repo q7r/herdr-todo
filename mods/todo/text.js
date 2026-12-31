@@ -36,17 +36,23 @@ export function shortTag(tag, roots) {
   return root ? tag.slice(root.length + 1) : tag;
 }
 
-/** Which lines are inside a fenced code block (its fences included): not tasks or headings. */
+/** Which lines are inside a fenced code block (its fences included): not tasks or headings.
+ *  For such a line, the line after the block's closing fence (Infinity if never closed); else 0. */
 function fenced(lines) {
-  let fence = null;
-  return lines.map((l) => {
+  const ends = lines.map(() => 0);
+  let fence = null, start = 0;
+  lines.forEach((l, i) => {
     const m = /^\s*(`{3,}|~{3,})(.*)$/.exec(l);
     if (!fence) {
-      if (!m || (m[1][0] === "`" && m[2].includes("`"))) return false;
+      if (!m || (m[1][0] === "`" && m[2].includes("`"))) return;
       fence = m[1];
-    } else if (m && m[1][0] === fence[0] && m[1].length >= fence.length && !m[2].trim()) fence = null;
-    return true;
+      start = i;
+    } else if (m && m[1][0] === fence[0] && m[1].length >= fence.length && !m[2].trim()) {
+      fence = null;
+      ends.fill(i + 1, start, i + 1);
+    }
   });
+  return fence ? ends.fill(Infinity, start) : ends;
 }
 
 export function parse(text) {
@@ -100,12 +106,40 @@ export function findTask(lines, task) {
   return found.length === 1 ? found[0] : -1;
 }
 
-/** A task and the more indented lines under it (its subtasks and notes): [start, end). */
-function block(lines, at) {
+/** A task and the more indented lines under it (its subtasks and notes): [start, end).
+ *  A code block is taken whole, blank lines too: cut in half, its other fence would swallow
+ *  what follows. One that is never closed is not: it would take the rest of the file. */
+function block(lines, at, code = fenced(lines)) {
   const base = indentOf(lines[at]);
   let end = at + 1;
-  while (end < lines.length && lines[end].trim() !== "" && indentOf(lines[end]) > base) end++;
+  while (end < lines.length && lines[end].trim() !== "" && indentOf(lines[end]) > base)
+    end = code[end] && code[end] !== Infinity ? code[end] : end + 1;
   return [at, end];
+}
+
+/** The blocks of done tasks, [start, end) from the top. A done task with an open or
+ *  in-progress subtask stays (its done subtasks do not), so no unfinished work is lost. */
+function doneBlocks(lines) {
+  const code = fenced(lines);
+  const markAt = (i) => code[i] ? null : TASK.exec(lines[i])?.[3] ?? null;
+  const found = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!/x/i.test(markAt(i) ?? "")) continue;
+    const [, end] = block(lines, i, code);
+    const open = lines.slice(i, end).some((_l, k) => /[ /]/.test(markAt(i + k) ?? ""));
+    if (open) continue;
+    found.push([i, end]);
+    i = end - 1;
+  }
+  return found;
+}
+
+/** How many done tasks ops.removeDone would delete, subtasks included. */
+export function countRemovable(text) {
+  const lines = text.split("\n");
+  const code = fenced(lines);
+  return doneBlocks(lines).reduce((n, [a, b]) =>
+    n + lines.slice(a, b).filter((l, k) => !code[a + k] && TASK.test(l)).length, 0);
 }
 
 /** Where a section's next task goes: after its last non-blank line; -1 if the section
@@ -159,6 +193,11 @@ export const ops = {
     lines.splice(a, b - a);
     return lines;
   },
+  /** Deletes every done task with its subtasks and notes; see doneBlocks for what stays. */
+  removeDone: () => (lines) => {
+    for (const [a, b] of doneBlocks(lines).reverse()) lines.splice(a, b - a);
+    return lines;
+  },
   add: (section, text) => (lines) => {
     const at = sectionEnd(lines, section);
     if (at < 0) return null;
@@ -189,9 +228,10 @@ export const ops = {
       at = to.after ? block(lines, j)[1] : j;
     }
     // Swap the task's own indent for the target's; what is deeper stays as written (tabs too).
+    // Blank lines and less indented ones can only be inside a code block.
     const own = prefixOf(lines[a]), base = indentOf(lines[a]);
-    const moved = lines.slice(a, b).map((l) => prefix + (l.startsWith(own) ? l.slice(own.length)
-      : " ".repeat(indentOf(l) - base) + l.trimStart()));
+    const moved = lines.slice(a, b).map((l) => l.trim() === "" ? l : prefix + (l.startsWith(own)
+      ? l.slice(own.length) : " ".repeat(Math.max(0, indentOf(l) - base)) + l.trimStart()));
     lines.splice(a, b - a);
     lines.splice(at >= b ? at - (b - a) : at, 0, ...moved);
     return lines;

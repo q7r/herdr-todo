@@ -5,7 +5,7 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { watchFolder, theme, checking, nextCommand, props, openOverlay, shared, run, layout } from "herdr";
-import { MOD, icon, parse, change, ops, findTask, targetAgent, cycleTarget, send, splitTags, shortTag, tr, keyFor, agentName, placeOf,
+import { MOD, icon, parse, change, ops, findTask, countRemovable, targetAgent, cycleTarget, send, splitTags, shortTag, tr, keyFor, agentName, placeOf,
   loadConfig, readList, listFile, watchDir, chooseFile, createFile } from "./core.js";
 import { TaskMenu } from "./menu.js";
 import { QuickAdd } from "./quick.js";
@@ -41,6 +41,7 @@ export default class Todo extends View {
     this.addTo = null; // section index, or "section" for a new section
     this.editing = null; // the task being edited
     this.folded = new Set(JSON.parse(localStorage.getItem("folded") ?? "[]"));
+    this.sure = null; // set while "delete all done" waits for its second click
     this.hovered = null;
     this.pressed = null; // the task a drag started on
     this.over = null; // { task, after } or { section }
@@ -90,6 +91,17 @@ export default class Todo extends View {
     } catch (e) { this.text = null; this.missing = false; this.error = e?.message ?? String(e); }
     // Redrawing a mod redraws the window, so only when something changed.
     if (JSON.stringify([this.text, this.error, this.missing]) !== before) cx.notify();
+  }
+
+  // What a render needs from the text, worked out once per text: every hover redraws the
+  // panel, and herdr interrupts a render that takes too long.
+  parsed() {
+    if (this.cache?.text !== this.text) {
+      const sections = parse(this.text);
+      for (const x of sections.flatMap((s) => s.tasks)) x.words = splitTags(x.text);
+      this.cache = { text: this.text, sections, removable: countRemovable(this.text) };
+    }
+    return this.cache;
   }
 
   run(cx, edit, then) {
@@ -212,6 +224,27 @@ export default class Todo extends View {
       .on_click((e, cx) => { cx.stop_propagation(); action(cx); }).child(icon(name, size));
   }
 
+  // Deletes all done tasks on the second click: the first one asks, for 4 seconds.
+  removeDone(cx) {
+    if (this.sure) {
+      this.sure = null;
+      cx.notify();
+      this.run(cx, ops.removeDone());
+      return;
+    }
+    const sure = this.sure = {};
+    cx.notify();
+    cx.timer.after(4000, (cx) => { if (this.sure === sure) { this.sure = null; cx.notify(); } });
+  }
+
+  removeDoneButton(t, n) {
+    if (!this.sure) return this.button(t, "todo-remove-done", "trash", tr().removeDone(n), (cx) => this.removeDone(cx));
+    return h_flex().id("todo-remove-done-sure").h(26).px(6).gap(4).flex_none().items_center().rounded(7)
+      .bg(t.selected).text_color(t.blocked).cursor_pointer().tooltip(tr().removeDoneSure(n))
+      .on_click((_e, cx) => { cx.stop_propagation(); this.removeDone(cx); })
+      .child(icon("trash", 15)).child(`${n}?`);
+  }
+
   // The tab-bar toggle for the left panel, drawn like sheet-tabs' Files/Changes
   // buttons (28 high in the 35-high tab strip at the bottom of the 46 px bar).
   toggleButton(t) {
@@ -262,6 +295,7 @@ export default class Todo extends View {
     const a = targetAgent();
     const allFolded = keys.length > 0 && keys.every((k) => this.folded.has(k));
     const panel = this.part === "panel";
+    const removable = this.text === null ? 0 : this.parsed().removable;
     // In the panel: the 32 pt header of the bare Files/Changes panels.
     return h_flex().flex_none().items_center().justify_between().font_medium()
       .when(panel, el => el.h(32).pl(14).pr(8).text_size(12.5).text_color(t.foreground))
@@ -277,6 +311,7 @@ export default class Todo extends View {
           allFolded ? tr().unfoldAll : tr().foldAll, (cx) => this.foldAll(cx, keys))))
         .child(this.button(t, "todo-show-done", "list-checks", this.showDone ? tr().hideDone : tr().showDone,
           (cx) => { this.showDone = !this.showDone; localStorage.setItem("showDone", this.showDone ? "1" : "0"); cx.notify(); }))
+        .when(removable > 0, el => el.child(this.removeDoneButton(t, removable)))
         .child(this.button(t, "todo-add-section", "plus", tr().newSection, (cx) => this.startAdd(cx, "section"))));
   }
 
@@ -307,7 +342,7 @@ export default class Todo extends View {
 
   // The task's words, then its Obsidian tags as quiet labels (a project tag shortened to its folder).
   taskText(t, x) {
-    const { title, tags } = splitTags(x.text);
+    const { title, tags } = x.words;
     return h_flex().flex_1().min_w(0).gap(6).items_center()
       .child(div().min_w(0).truncate().text_color(x.done ? t.dim : t.foreground)
         .when(x.done, el => el.line_through()).child(title))
@@ -366,7 +401,7 @@ export default class Todo extends View {
           .child(this.setupRow(t, "todo-create", "plus", tr().createFile, () => createFile()))));
     }
 
-    const sections = parse(this.text);
+    const { sections } = this.parsed();
     const all = sections.flatMap((s) => s.tasks);
     const left = all.filter((x) => !x.done).length;
 

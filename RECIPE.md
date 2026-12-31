@@ -8,7 +8,7 @@ Your Markdown checklist beside the terminal: a panel on the left of the window t
 
 - **Tab-bar button**, left of the tabs: a checklist icon and "TODO", 28px high, 12.5px text, radius 7. The theme's `selected` background while the panel is shown.
 - **Panel**, left of the terminal, 340px wide (260 to 700):
-  - A 32px header: "TODO", the number of open tasks in `dim`, then 26px icon buttons: target agent (robot), fold or unfold all (only with two or more sections), show or hide done tasks, new section.
+  - A 32px header: "TODO", the number of open tasks in `dim`, then 26px icon buttons: target agent (robot), fold or unfold all (only with two or more sections), show or hide done tasks, delete all done tasks (trash, only when there are any to delete), new section.
   - Sections, one per heading: a 26px row with the title, its open count and a chevron. 11.5px, `dim`.
   - Tasks: 30px rows, 13px text, a 15px checkbox, one line cut off at the end (the whole text is the tooltip). Subtasks are indented by 14px a level. Done tasks are `dim` and struck through. A task in progress (`- [/]` in the file) has a dot in its checkbox, in the theme's `working` color. Tags follow the text at 11.5px in `accent`; a project tag shows only its folder.
   - "Add a task" at the end of each section and "New section" at the end of the list.
@@ -23,6 +23,7 @@ All colors come from the theme.
 - A click on a checkbox ticks it. A double click edits the task: Enter or leaving the field saves, Esc cancels. A right click opens the menu.
 - Drag a task onto another to put it before or after (a 2px `accent` line shows where), or onto a section's title to move it to that section's end. Its subtasks go with it.
 - "Add a task" turns into a field. Enter adds and keeps it open for the next one; Esc closes it.
+- The trash button in the header deletes all done tasks, in every section and also when they are hidden, with their subtasks and notes. The first click only asks: for 4 seconds the button is in the theme's `blocked` color with the number of tasks ("3?"), and a second click deletes. A done task with an unfinished subtask stays.
 - A click on a section's title folds it. Folded sections and "show done" are remembered.
 - ▶ appears on an open task under the pointer. It sends the task, its section, the list's path and the project folder to an agent:
   - With a project tag whose folder exists: an agent working in that folder. If there is none, a new one starts there in a new tab of the project's space, or in a new space.
